@@ -11,6 +11,8 @@ const { colors } = theme;
 export const palette = {
   sky: '#a9cbe6',
   skyHigh: '#6e9cc9',
+  /** The sky's colour bands, from high overhead down to the horizon. */
+  skyBands: ['#6e9cc9', '#7eaad3', '#8db7dc', '#9bc2e1', '#a9cbe6'],
   cloud: '#eef3f8',
   cloudShade: '#cdd9e5',
   haze: '#dbe7f1',

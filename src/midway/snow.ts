@@ -9,7 +9,7 @@
 export interface Flake {
   x: number;
   y: number;
-  /** Radius in CSS pixels. Bigger flakes are nearer, so they fall faster. */
+  /** How big the flake is. Bigger flakes are nearer, so they fall faster. */
   size: number;
   /** Where the flake is in its side-to-side sway. */
   phase: number;
