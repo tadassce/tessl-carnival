@@ -986,7 +986,9 @@ function cart(ctx: Ctx, prop: Prop, t: number) {
       ? { top: palette.cream, left: palette.red, right: palette.redShade }
       : kind === 1
         ? { top: palette.cream, left: palette.pink, right: palette.pinkShade }
-        : { top: palette.cream, left: palette.blue, right: palette.blueShade };
+        : kind === 2
+          ? { top: palette.cream, left: palette.woodLight, right: palette.woodDark }
+          : { top: palette.cream, left: palette.blue, right: palette.blueShade };
   box(ctx, x, y, w, d, 5, 14, body.top, body.left, body.right);
   stripedWall(ctx, { x, y: y + d }, { x: x + w, y: y + d }, 9, 3, 6, [palette.cream, body.left]);
   const wheelAt = at(x + w * 0.3, y + d + 0.02, 5);
@@ -1033,17 +1035,7 @@ function cart(ctx: Ctx, prop: Prop, t: number) {
       oval(ctx, sx - 1.5, top[1] - 14.5 + bob, 1.8, 1.8, palette.cream);
     }
   } else if (kind === 2) {
-    stroke(ctx, [top, [top[0], top[1] - 22]], palette.metalShade, 1.2);
-    dome(ctx, [top[0], top[1] - 18], 0.75, 0, 9, BLUE, 0, 10);
-    for (let i = 0; i < 3; i++)
-      oval(
-        ctx,
-        top[0] - 6 + i * 6,
-        top[1] - 2,
-        2.5,
-        2.5,
-        [palette.pink, palette.cream, palette.woodLight][i],
-      );
+    hotChocolate(ctx, top, t);
   } else {
     // A giant mug of hot cocoa on the roof, steaming.
     const [cx, cy] = top;
@@ -1095,7 +1087,7 @@ function cart(ctx: Ctx, prop: Prop, t: number) {
   }
 
   // A little sign above it all.
-  const sign = at(prop.x + 0.5, prop.y + 0.5, kind === 2 ? 50 : 42);
+  const sign = at(prop.x + 0.5, prop.y + 0.5, kind === 2 ? 58 : 42);
   onPlane(ctx, sign, () =>
     signBoard(ctx, CART_KINDS[kind].toUpperCase(), 30, 9, {
       board: palette.board,
@@ -1103,6 +1095,110 @@ function cart(ctx: Ctx, prop: Prop, t: number) {
       text: palette.ink,
     }),
   );
+}
+
+/**
+ * A goofy giant mug of hot chocolate on the roof: it wobbles and squashes in
+ * time, rolls its googly eyes, and a marshmallow leaps out, flips and plops
+ * back in with a splash.
+ */
+function hotChocolate(ctx: Ctx, [cx, cy]: Pt, t: number) {
+  const beat = t * 2.2;
+  const wobble = Math.sin(beat) * 0.12;
+  const squash = 1 + Math.sin(beat * 2) * 0.07;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(wobble);
+  ctx.scale(1 / squash, squash);
+
+  // The handle, then the mug with a cream stripe.
+  ctx.strokeStyle = palette.cream;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.arc(7, -8, 4, -Math.PI / 2, Math.PI / 2);
+  ctx.stroke();
+  poly(
+    ctx,
+    [
+      [-7, 0],
+      [7, 0],
+      [7, -16],
+      [-7, -16],
+    ],
+    palette.woodLight,
+  );
+  poly(
+    ctx,
+    [
+      [-7, -2],
+      [7, -2],
+      [7, -4],
+      [-7, -4],
+    ],
+    palette.cream,
+  );
+
+  // Googly eyes whose pupils roll around, and a grin.
+  for (const ex of [-3, 3]) {
+    oval(ctx, ex, -10, 2.4, 2.6, palette.white);
+    const look = t * 4 + ex;
+    oval(ctx, ex + Math.cos(look) * 1, -10 + Math.sin(look) * 1.1, 1.1, 1.1, palette.coal);
+  }
+  ctx.strokeStyle = palette.woodDark;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(0, -7, 2.6, 0.2, Math.PI - 0.2);
+  ctx.stroke();
+
+  // The chocolate inside.
+  oval(ctx, 0, -16, 7, 2.2, palette.woodDark);
+
+  // The marshmallow's jump: up, a full flip, and back in with a splash.
+  const hop = (t * 0.7) % 1;
+  if (hop < 0.6) {
+    const p = hop / 0.6;
+    const lift = Math.sin(p * Math.PI) * 14;
+    ctx.save();
+    ctx.translate(Math.sin(p * Math.PI) * 2, -17 - lift);
+    ctx.rotate(p * Math.PI * 2);
+    ctx.fillStyle = palette.snow;
+    ctx.fillRect(-2.2, -2, 4.4, 4);
+    oval(ctx, -0.8, -0.4, 0.5, 0.5, palette.coal);
+    oval(ctx, 0.8, -0.4, 0.5, 0.5, palette.coal);
+    ctx.restore();
+  } else {
+    // Splash drops fly out as it lands.
+    const p = (hop - 0.6) / 0.4;
+    ctx.globalAlpha = 1 - p;
+    for (const dir of [-1, 1]) {
+      const dx = dir * (2 + p * 6);
+      const dy = -17 - Math.sin(p * Math.PI) * 5;
+      oval(ctx, dx, dy, 1.1, 1.1, palette.woodDark);
+    }
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+
+  // Curly steam drifts up, wiggling more than it needs to.
+  ctx.globalAlpha = 0.7;
+  for (let i = 0; i < 3; i++) {
+    const rise = (t * 0.5 + i / 3) % 1;
+    const sx = cx - 4 + i * 4;
+    const sy = cy - 19 - rise * 7;
+    const wiggle = Math.sin(t * 5 + i * 2) * 2;
+    stroke(
+      ctx,
+      [
+        [sx, sy],
+        [sx + wiggle, sy - 3],
+        [sx - wiggle, sy - 6],
+        [sx, sy - 9],
+      ],
+      palette.snow,
+      1.2,
+    );
+  }
+  ctx.globalAlpha = 1;
 }
 
 function ticketBooth(ctx: Ctx, prop: Prop) {
