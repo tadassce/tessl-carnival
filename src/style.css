@@ -22,7 +22,7 @@ a {
   background: repeating-linear-gradient(
     90deg,
     var(--color-stripeA) 0 48px,
-    var(--color-stripeB) 48px 96px
+    var(--color-evergreen) 48px 96px
   );
   clip-path: polygon(
     0 0,
