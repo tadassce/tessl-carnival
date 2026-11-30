@@ -12,6 +12,7 @@ export const theme = {
     danger: '#ff5a5f',
     stripeA: '#e63946',
     stripeB: '#fff8e7',
+    evergreen: '#2f7a4f',
     water: '#5ec8f2',
     wood: '#8a5a3b',
   },
