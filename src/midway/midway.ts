@@ -24,6 +24,7 @@ import {
   type GroundLayer,
 } from './render';
 import { lookFor, PLAYER_LOOK } from './outfits';
+import { SKY_HEIGHT, skyBand } from './sky';
 import { createSnow, updateSnow } from './snow';
 import {
   boothInReach,
@@ -71,7 +72,6 @@ const MOVE_KEYS: Record<string, [number, number]> = {
 const PLAY_KEYS = new Set(['KeyE', 'Enter', 'Space']);
 const DEVCON_URL =
   'https://tessl.io/devcon?utm_source=carnival&utm_medium=midway-billboard&utm_campaign=tessl-carnival';
-const MIN_QUALITY = 0.5;
 const SNOWFLAKES = 160;
 const VISITORS = 9;
 /** Santa brings seven elves with him. */
@@ -80,9 +80,29 @@ const ELVES = 7;
 /** Where the player stood when they last left the midway, for this page load. */
 let returnTo: Point | undefined;
 
+/** A two-pixel-wide strip of the dithered sky, for repeating across the view. */
+function skyStrip(): HTMLCanvasElement {
+  const strip = document.createElement('canvas');
+  strip.width = 2;
+  strip.height = SKY_HEIGHT;
+  const ctx = strip.getContext('2d')!;
+  const bands = palette.skyBands;
+  for (let y = 0; y < SKY_HEIGHT; y++) {
+    for (let x = 0; x < 2; x++) {
+      ctx.fillStyle = bands[skyBand(x, y, bands.length)];
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+  return strip;
+}
+
 export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): MidwayControls {
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Canvas 2D is not available');
+  const screen = canvas.getContext('2d');
+  if (!screen) throw new Error('Canvas 2D is not available');
+  // The midway is drawn one pixel per world pixel onto a small canvas, then
+  // blown up with hard edges, so it looks like a 90s console game.
+  const art = document.createElement('canvas');
+  const ctx = art.getContext('2d')!;
 
   const map = layoutMidway(options.games.map((g) => g.id));
   const names = new Map(options.games.map((g) => [g.id, g.name]));
@@ -123,29 +143,31 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
   let destination: Point | undefined;
 
   let dpr = 1;
-  /** Drops below 1 on machines too slow to keep up, trading sharpness for speed. */
-  let quality = 1;
-  let slowFrames = 0;
+  /** Device pixels per world pixel: always a whole number, so every pixel is the same size. */
+  let pixel = 2;
   /** CSS pixels per world pixel. */
   let zoom = 2;
   let view = { w: 0, h: 0 };
-  let ground: GroundLayer | undefined;
+  // The ground is drawn one pixel per world pixel, like everything else.
+  const ground: GroundLayer = drawGroundLayer(map, 1);
+  const sky = ctx.createPattern(skyStrip(), 'repeat-x')!;
   const camera = { x: 0, y: 0 };
   let cameraReady = false;
 
   const resize = () => {
-    // Sharper than 1.5x costs far more pixels than this flat style gains from it,
-    // and slow laptops feel it.
-    dpr = Math.min(window.devicePixelRatio || 1, 1.5) * quality;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.max(1, Math.round(canvas.clientWidth * dpr));
     canvas.height = Math.max(1, Math.round(canvas.clientHeight * dpr));
-    // Fit most of the midway on screen, but never so small that people get lost.
-    zoom = Math.max(
-      1.3,
+    // Fit most of the midway on screen, with pixels big enough to see.
+    const fit = Math.max(
+      2,
       Math.min(3, Math.min(canvas.clientWidth / 720, canvas.clientHeight / 540)),
     );
+    pixel = Math.max(2, Math.round(fit * dpr));
+    zoom = pixel / dpr;
+    art.width = Math.ceil(canvas.width / pixel);
+    art.height = Math.ceil(canvas.height / pixel);
     view = { w: canvas.clientWidth / zoom, h: canvas.clientHeight / zoom };
-    ground = drawGroundLayer(map, zoom * dpr);
   };
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
@@ -272,53 +294,43 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
   };
 
   const draw = (t: number) => {
-    // The sky, and clouds drifting slowly behind the midway.
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const horizon = (HORIZON - camera.y) * zoom;
-    const sky = ctx.createLinearGradient(0, horizon - 260 * zoom, 0, horizon);
-    sky.addColorStop(0, palette.skyHigh);
-    sky.addColorStop(1, palette.sky);
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, canvas.clientWidth, Math.max(0, horizon + 2));
+    // Snap the camera to whole world pixels so nothing shimmers between them.
+    const cam = { x: Math.round(camera.x), y: Math.round(camera.y) };
+    const visible: Box = { left: cam.x, top: cam.y, right: cam.x + view.w, bottom: cam.y + view.h };
 
-    ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0);
+    // The banded, dithered sky, and clouds drifting slowly behind the midway.
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const horizon = HORIZON - cam.y;
+    ctx.fillStyle = palette.skyHigh;
+    ctx.fillRect(0, 0, art.width, Math.max(0, horizon - SKY_HEIGHT));
+    sky.setTransform(new DOMMatrix([1, 0, 0, 1, 0, horizon - SKY_HEIGHT]));
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, horizon - SKY_HEIGHT, art.width, SKY_HEIGHT + 2);
+
     const span = view.w + 200;
     for (const cloud of clouds) {
       const x =
         ((((cloud.x * span - camera.x * 0.3 + (calm ? 0 : t * cloud.speed)) % span) + span) %
           span) -
         100;
-      const y = HORIZON - camera.y - 50 - cloud.y * 100;
-      drawCloud(ctx, x, y, cloud.size);
+      const y = HORIZON - cam.y - 50 - cloud.y * 100;
+      drawCloud(ctx, Math.round(x), Math.round(y), cloud.size);
     }
 
-    // Snap the camera to whole device pixels so the pre-drawn ground stays crisp.
-    const k = dpr * zoom;
-    const cam = { x: Math.round(camera.x * k) / k, y: Math.round(camera.y * k) / k };
-    const visible: Box = { left: cam.x, top: cam.y, right: cam.x + view.w, bottom: cam.y + view.h };
-    ctx.setTransform(k, 0, 0, k, -cam.x * k, -cam.y * k);
+    ctx.setTransform(1, 0, 0, 1, -cam.x, -cam.y);
     drawField(ctx, visible);
-    if (ground) {
-      const bounds = groundBounds(map);
-      if (ground.scale === k) {
-        // Pixel for pixel, at a whole-pixel offset, so it stays crisp.
-        ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.drawImage(
-          ground.canvas,
-          Math.round((bounds.left - cam.x) * k),
-          Math.round((bounds.top - cam.y) * k),
-        );
-        ctx.setTransform(k, 0, 0, k, -cam.x * k, -cam.y * k);
-      } else {
-        // A midway too long to pre-draw at full sharpness: stretch it to fit.
-        ctx.drawImage(
-          ground.canvas,
-          bounds.left,
-          bounds.top,
-          ground.canvas.width / ground.scale,
-          ground.canvas.height / ground.scale,
-        );
-      }
+    const bounds = groundBounds(map);
+    if (ground.scale === 1) {
+      ctx.drawImage(ground.canvas, bounds.left, bounds.top);
+    } else {
+      // A midway too long to pre-draw whole: stretch it to fit.
+      ctx.drawImage(
+        ground.canvas,
+        bounds.left,
+        bounds.top,
+        ground.canvas.width / ground.scale,
+        ground.canvas.height / ground.scale,
+      );
     }
 
     if (destination && player.path.length > 0) {
@@ -358,17 +370,26 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
       return { left: p.x - 10, right: p.x + 10, top: p.y - 40, bottom: p.y + 4 };
     };
 
+    // People walk in whole pixels, like sprites do, rather than blurring between them.
+    const snapped = (w: Point, paint: () => void) => {
+      const p = toScreen(w.x, w.y);
+      ctx.save();
+      ctx.translate(Math.round(p.x) - p.x, Math.round(p.y) - p.y);
+      paint();
+      ctx.restore();
+    };
+
     type Drawable = { depth: number; box: Box; draw: () => void };
     const drawables: Drawable[] = [
       ...visitors.map((v) => ({
         depth: v.x + v.y,
         box: walkerBox(v),
-        draw: () => drawWalker(ctx, v, lookFor(v)),
+        draw: () => snapped(v, () => drawWalker(ctx, v, lookFor(v))),
       })),
       {
         depth: playerDepth,
         box: walkerBox(player),
-        draw: () => drawWalker(ctx, player, PLAYER_LOOK, true, t),
+        draw: () => snapped(player, () => drawWalker(ctx, player, PLAYER_LOOK, true, t)),
       },
     ];
     for (const item of scenery) {
@@ -390,15 +411,20 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
     drawFloaters(ctx, floaters);
 
     // Snow falling over the whole view.
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawSnow(ctx, snow, canvas.clientWidth, canvas.clientHeight);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    drawSnow(ctx, snow, view.w, view.h);
 
-    // The prompt over the booth in reach, at full resolution.
+    // Blow the small picture up to fill the screen, with hard-edged pixels.
+    screen.setTransform(1, 0, 0, 1, 0, 0);
+    screen.imageSmoothingEnabled = false;
+    screen.drawImage(art, 0, 0, art.width * pixel, art.height * pixel);
+
+    // The prompt over the booth in reach, at full resolution so it stays easy to read.
     if (inReach?.gameId) {
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      screen.setTransform(dpr, 0, 0, dpr, 0, 0);
       const c = toScreen(inReach.x + 1, inReach.y + 1);
       label(
-        ctx,
+        screen,
         'Press E to play',
         (c.x - cam.x) * zoom,
         (c.y - BOOTH_SIGN_HEIGHT - 46 - cam.y) * zoom,
@@ -413,16 +439,6 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
     const elapsed = (time - last) / 1000;
     const dt = Math.min(elapsed, 0.05);
     last = time;
-
-    // If frames keep taking longer than 1/40 s, draw fewer pixels. Long gaps
-    // (a background tab, a resize) don't count.
-    if (elapsed < 0.25)
-      slowFrames = elapsed > 1 / 40 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
-    if (slowFrames > 90 && quality > MIN_QUALITY) {
-      quality = Math.max(MIN_QUALITY, quality * 0.75);
-      slowFrames = 0;
-      resize();
-    }
 
     let right = 0;
     let down = 0;

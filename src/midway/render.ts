@@ -2439,10 +2439,9 @@ export function drawSnow(ctx: Ctx, flakes: readonly Flake[], width: number, heig
   ctx.globalAlpha = 0.85;
   ctx.beginPath();
   for (const f of flakes) {
-    const x = f.x * width;
-    const y = f.y * height;
-    ctx.moveTo(x + f.size, y);
-    ctx.arc(x, y, f.size, 0, Math.PI * 2);
+    // Square flakes on whole pixels: one pixel far away, two up close.
+    const side = f.size > 2 ? 2 : 1;
+    ctx.rect(Math.round(f.x * width), Math.round(f.y * height), side, side);
   }
   ctx.fill();
   ctx.globalAlpha = 1;
@@ -2501,9 +2500,9 @@ export function drawBooth(ctx: Ctx, slot: BoothSlot, name: string, t: number, gl
   booth(ctx, slot, name, t, glow);
 }
 
-/** A rounded callout with a line of text, pointing down at a screen point. */
+/** A square, pixel-style callout with a line of text, pointing down at a screen point. */
 export function label(ctx: Ctx, text: string, x: number, y: number) {
-  const { colors, radius } = theme;
+  const { colors } = theme;
   ctx.font = canvasFont('small', 'bold');
   const width = ctx.measureText(text).width + 22;
   const height = theme.font.small + 14;
@@ -2511,7 +2510,7 @@ export function label(ctx: Ctx, text: string, x: number, y: number) {
   ctx.strokeStyle = colors.accent;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.roundRect(x - width / 2, y - height / 2, width, height, Math.min(radius, height / 2));
+  ctx.rect(Math.round(x - width / 2), Math.round(y - height / 2), Math.round(width), height);
   ctx.fill();
   ctx.stroke();
   ctx.beginPath();
