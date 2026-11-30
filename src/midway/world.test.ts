@@ -189,4 +189,15 @@ describe('visitors', () => {
       expect(visitor.stride).toBeGreaterThan(0);
     }
   });
+
+  it('brings Santa and his elves along as visitors', () => {
+    const map = layoutMidway([]);
+    const random = seededRandom(3);
+    const elves = createVisitors(map, 7, random, 'elf');
+    expect(elves).toHaveLength(7);
+    expect(elves.map((e) => e.kind)).toEqual(Array(7).fill('elf'));
+    expect(elves.map((e) => e.look)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(createVisitors(map, 1, random, 'santa')[0].kind).toBe('santa');
+    expect(createVisitors(map, 1, random)[0].kind).toBe('visitor');
+  });
 });

@@ -60,8 +60,20 @@ export const palette = {
 
   skins: ['#f1c27d', '#c68642', '#8d5524', '#e0ac69', '#ffdbac'],
   hairs: ['#3b2219', '#1b1035', '#a55728', '#e6c35c', '#6b4429'],
-  shirts: [colors.water, '#2f7a4f', '#b48ee0', colors.danger, '#2b8ccc', colors.stripeB],
+  /** Winter coats, one for each visitor, so no two of them dress alike. */
+  coats: [
+    colors.water,
+    '#2f7a4f',
+    '#b48ee0',
+    colors.danger,
+    '#2b8ccc',
+    colors.stripeB,
+    colors.accent,
+    '#f59ac0',
+    '#5b6b8c',
+  ],
   pants: ['#2d3a6b', '#3b2a4f', '#5a4a3a'],
+  boots: ['#4a2f20', '#2b2b33', '#7a2e2e'],
   /** Woolly hats and scarves, so nobody on the midway gets cold. */
   woollies: [colors.stripeA, colors.accent, '#2f7a4f', '#2b8ccc', '#f59ac0', colors.stripeB],
   bunting: [colors.stripeA, colors.stripeB, '#2f7a4f', '#bde6f7'],

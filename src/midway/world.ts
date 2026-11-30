@@ -484,9 +484,14 @@ export function pathToBooth(map: MidwayMap, from: Point, booth: BoothSlot): Poin
   return best;
 }
 
+/** Most people are visitors, but Santa and his elves come too. */
+export type VisitorKind = 'visitor' | 'santa' | 'elf';
+
 export interface Visitor extends Walker {
   /** Seconds to wait before setting off again. */
   rest: number;
+  kind: VisitorKind;
+  /** Which outfit they wear, counted within their kind. */
   look: number;
 }
 
@@ -501,11 +506,21 @@ export function strollTiles(map: MidwayMap): Point[] {
   return tiles;
 }
 
-export function createVisitors(map: MidwayMap, count: number, random: () => number): Visitor[] {
+export function createVisitors(
+  map: MidwayMap,
+  count: number,
+  random: () => number,
+  kind: VisitorKind = 'visitor',
+): Visitor[] {
   const tiles = strollTiles(map);
   return Array.from({ length: count }, (_, look) => {
     const tile = tiles[Math.floor(random() * tiles.length)];
-    return { ...createWalker({ x: tile.x + 0.5, y: tile.y + 0.5 }), rest: random() * 3, look };
+    return {
+      ...createWalker({ x: tile.x + 0.5, y: tile.y + 0.5 }),
+      rest: random() * 3,
+      kind,
+      look,
+    };
   });
 }
 

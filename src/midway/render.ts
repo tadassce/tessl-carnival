@@ -1,5 +1,6 @@
 import { canvasFont, theme } from '../carnival';
 import bannerUrl from './aidevcon-banner.png';
+import { visitorLook, type HatKind, type Look } from './outfits';
 import { palette } from './palette';
 import type { Flake } from './snow';
 import {
@@ -849,6 +850,13 @@ function person(
 ) {
   const swing = options.swing ?? 0;
   const dir = options.dir ?? 1;
+  const scale = look.scale ?? 1;
+  if (scale !== 1) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.translate(-x, -y);
+  }
   oval(ctx, x, y, 5, 2, palette.shadow);
   if (options.player) {
     ctx.strokeStyle = palette.gold;
@@ -857,46 +865,66 @@ function person(
     ctx.ellipse(x, y, 8, 3.5, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
-  stroke(
-    ctx,
-    [
-      [x - 1.6, y - 8],
-      [x - 1.6 + swing * 1.6, y - 1],
-    ],
-    look.pants,
-    2.6,
-  );
-  stroke(
-    ctx,
-    [
-      [x + 1.6, y - 8],
-      [x + 1.6 - swing * 1.6, y - 1],
-    ],
-    look.pants,
-    2.6,
-  );
-  ctx.fillStyle = look.shirt;
+  for (const side of [-1, 1]) {
+    const foot = x + side * (1.6 - swing * 1.6);
+    stroke(
+      ctx,
+      [
+        [x + side * 1.6, y - 8],
+        [foot, y - 1.5],
+      ],
+      look.pants,
+      2.6,
+    );
+    ctx.fillStyle = look.boots;
+    ctx.beginPath();
+    ctx.roundRect(foot - 1.7 + dir * 0.4, y - 3, 3.4, 2.6, 1);
+    ctx.fill();
+  }
+  // A puffy winter coat, down past the hips.
+  ctx.fillStyle = look.coat;
   ctx.beginPath();
-  ctx.roundRect(x - 4, y - 16.5, 8, 9.5, 3);
+  ctx.roundRect(x - 4.4, y - 17, 8.8, 11, 3.2);
   ctx.fill();
-  stroke(
-    ctx,
-    [
-      [x - 4, y - 15],
-      [x - 5 - swing, y - 9],
-    ],
-    look.skin,
-    2,
-  );
-  stroke(
-    ctx,
-    [
-      [x + 4, y - 15],
-      [x + 5 + swing, y - 9],
-    ],
-    look.skin,
-    2,
-  );
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.12)';
+  ctx.lineWidth = 0.6;
+  ctx.beginPath();
+  for (const qy of [y - 13.5, y - 10]) {
+    ctx.moveTo(x - 4, qy);
+    ctx.lineTo(x + 4, qy);
+  }
+  ctx.stroke();
+  if (look.trim) {
+    ctx.fillStyle = look.trim;
+    ctx.beginPath();
+    ctx.roundRect(x - 4.6, y - 7.4, 9.2, 1.8, 0.9);
+    if (!options.back) ctx.rect(x - 0.8, y - 16.5, 1.6, 9.5);
+    ctx.fill();
+  }
+  if (look.belt) {
+    ctx.fillStyle = palette.coal;
+    ctx.fillRect(x - 4.4, y - 11.6, 8.8, 1.7);
+    if (!options.back) {
+      ctx.strokeStyle = palette.gold;
+      ctx.lineWidth = 0.6;
+      ctx.strokeRect(x - 1.1, y - 11.7, 2.2, 1.9);
+    }
+  }
+  // Sleeves in the coat, with mittens on the end.
+  for (const side of [-1, 1]) {
+    const hand: Pt = [x + side * (5 + swing), y - 9];
+    stroke(
+      ctx,
+      [
+        [x + side * 4, y - 15],
+        [hand[0], hand[1] - 1],
+      ],
+      look.coat,
+      2.4,
+    );
+    if (look.trim) oval(ctx, hand[0], hand[1] - 1.4, 1.4, 0.8, look.trim);
+    oval(ctx, hand[0], hand[1], 1.5, 1.5, look.mittens);
+  }
   if (look.scarf) {
     ctx.fillStyle = look.scarf;
     ctx.beginPath();
@@ -913,6 +941,17 @@ function person(
       look.scarf,
     );
   }
+  if (look.pointyEars)
+    for (const side of [-1, 1])
+      poly(
+        ctx,
+        [
+          [x + side * 3.4, y - 21.5],
+          [x + side * 6.6, y - 23.5],
+          [x + side * 3.6, y - 19],
+        ],
+        look.skin,
+      );
   oval(ctx, x, y - 20.5, 4, 4, look.skin);
   ctx.fillStyle = look.hair;
   ctx.beginPath();
@@ -923,33 +962,17 @@ function person(
     oval(ctx, x - 1.5 + dir, y - 20.3, 0.6, 0.7, palette.ink);
     oval(ctx, x + 1.5 + dir, y - 20.3, 0.6, 0.7, palette.ink);
   }
-  if (look.beanie) {
-    ctx.fillStyle = look.beanie;
+  if (look.beard && !options.back) {
+    ctx.fillStyle = look.hair;
     ctx.beginPath();
-    ctx.arc(x, y - 21.5, 4.5, Math.PI, Math.PI * 2);
+    ctx.moveTo(x - 4.3, y - 19.8);
+    ctx.quadraticCurveTo(x - 4, y - 14.5, x + dir * 0.5, y - 13.2);
+    ctx.quadraticCurveTo(x + 4, y - 14.5, x + 4.3, y - 19.8);
+    ctx.quadraticCurveTo(x, y - 17.6, x - 4.3, y - 19.8);
     ctx.fill();
-    ctx.beginPath();
-    ctx.roundRect(x - 4.8, y - 22.4, 9.6, 2.2, 1);
-    ctx.fill();
-    oval(ctx, x, y - 26.5, 1.8, 1.8, palette.snow);
   }
-  if (look.cap) {
-    ctx.fillStyle = look.cap;
-    ctx.beginPath();
-    ctx.arc(x, y - 22, 4.4, Math.PI, Math.PI * 2);
-    ctx.fill();
-    if (!options.back)
-      poly(
-        ctx,
-        [
-          [x, y - 22.5],
-          [x + dir * 7, y - 22.5],
-          [x + dir * 7, y - 21.3],
-          [x, y - 21.3],
-        ],
-        look.cap,
-      );
-  }
+  if (look.hat) hat(ctx, x, y, look.hat.kind, look.hat.color, dir, options.back ?? false);
+  if (scale !== 1) ctx.restore();
   if (options.player) {
     const hop = Math.sin((options.t ?? 0) * 5) * 1.5;
     poly(
@@ -964,6 +987,81 @@ function person(
   }
 }
 
+function hat(
+  ctx: Ctx,
+  x: number,
+  y: number,
+  kind: HatKind,
+  color: string,
+  dir: number,
+  back: boolean,
+) {
+  ctx.fillStyle = color;
+  if (kind === 'beanie') {
+    ctx.beginPath();
+    ctx.arc(x, y - 21.5, 4.5, Math.PI, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.roundRect(x - 4.8, y - 22.4, 9.6, 2.2, 1);
+    ctx.fill();
+    oval(ctx, x, y - 26.5, 1.8, 1.8, palette.snow);
+  } else if (kind === 'earmuffs') {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(x, y - 21, 4.6, Math.PI * 1.05, Math.PI * 1.95);
+    ctx.stroke();
+    oval(ctx, x - 4.3, y - 20.3, 1.9, 2.1, color);
+    oval(ctx, x + 4.3, y - 20.3, 1.9, 2.1, color);
+  } else if (kind === 'fur-hat') {
+    ctx.beginPath();
+    ctx.roundRect(x - 4.4, y - 27.5, 8.8, 6, 2.5);
+    ctx.fill();
+    ctx.fillStyle = palette.cream;
+    ctx.beginPath();
+    ctx.roundRect(x - 5, y - 23.2, 10, 2.4, 1.2);
+    if (back) ctx.rect(x - 4.6, y - 22, 9.2, 3);
+    else {
+      ctx.rect(x - 5, y - 22, 1.6, 4);
+      ctx.rect(x + 3.4, y - 22, 1.6, 4);
+    }
+    ctx.fill();
+  } else if (kind === 'cap') {
+    ctx.beginPath();
+    ctx.arc(x, y - 22, 4.4, Math.PI, Math.PI * 2);
+    ctx.fill();
+    if (!back)
+      poly(
+        ctx,
+        [
+          [x, y - 22.5],
+          [x + dir * 7, y - 22.5],
+          [x + dir * 7, y - 21.3],
+          [x, y - 21.3],
+        ],
+        color,
+      );
+  } else if (kind === 'santa') {
+    // A floppy red hat, its bobble hanging off to one side.
+    const tip: Pt = [x - dir * 6.5, y - 25];
+    poly(ctx, [[x - 4.4, y - 22.5], [x + 4.4, y - 22.5], [x + dir * 1, y - 29.5], tip], color);
+    ctx.fillStyle = palette.snow;
+    ctx.beginPath();
+    ctx.roundRect(x - 5, y - 23.6, 10, 2.6, 1.3);
+    ctx.fill();
+    oval(ctx, tip[0], tip[1], 1.8, 1.8, palette.snow);
+  } else {
+    // An elf's tall pointy hat with a bell on the tip.
+    const tip: Pt = [x + dir * 3.5, y - 34];
+    poly(ctx, [[x - 4.4, y - 22.5], [x + 4.4, y - 22.5], tip], color);
+    ctx.fillStyle = palette.cream;
+    ctx.beginPath();
+    ctx.roundRect(x - 4.8, y - 23.4, 9.6, 2, 1);
+    ctx.fill();
+    oval(ctx, tip[0], tip[1], 1.4, 1.4, palette.gold);
+  }
+}
+
 function cart(ctx: Ctx, prop: Prop, t: number) {
   const kind = prop.variant % CART_KINDS.length;
   const x = prop.x + 0.18;
@@ -975,9 +1073,9 @@ function cart(ctx: Ctx, prop: Prop, t: number) {
   const vendor = at(prop.x + 0.5, prop.y + 0.12);
   person(ctx, vendor[0], vendor[1], {
     ...look,
-    shirt: palette.cream,
-    cap: palette.red,
-    beanie: undefined,
+    coat: palette.cream,
+    trim: undefined,
+    hat: { kind: 'cap', color: palette.red },
   });
   poly(ctx, rectPoints({ x: x + 0.15, y: y + 0.15, w, h: d }), palette.shadow);
 
@@ -1790,37 +1888,6 @@ export function propBounds(prop: Prop): Box {
 }
 
 // ── People ────────────────────────────────────────────────────────────────
-
-export interface Look {
-  skin: string;
-  hair: string;
-  shirt: string;
-  pants: string;
-  cap?: string;
-  /** A woolly hat with a bobble on top. */
-  beanie?: string;
-  scarf?: string;
-}
-
-export function visitorLook(n: number): Look {
-  return {
-    skin: palette.skins[n % palette.skins.length],
-    hair: palette.hairs[(n * 3 + 1) % palette.hairs.length],
-    shirt: palette.shirts[(n * 2 + 1) % palette.shirts.length],
-    pants: palette.pants[n % palette.pants.length],
-    beanie: palette.woollies[n % palette.woollies.length],
-    scarf: palette.woollies[(n * 5 + 2) % palette.woollies.length],
-  };
-}
-
-export const PLAYER_LOOK: Look = {
-  skin: palette.skins[0],
-  hair: palette.hairs[2],
-  shirt: palette.red,
-  pants: palette.pants[0],
-  cap: palette.gold,
-  scarf: palette.woollies[2],
-};
 
 export function drawWalker(ctx: Ctx, walker: Walker, look: Look, player = false, t = 0) {
   const p = toScreen(walker.x, walker.y);
