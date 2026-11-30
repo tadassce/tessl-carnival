@@ -102,11 +102,9 @@ body[data-view='midway'] main {
 .booth-card {
   position: absolute;
   margin: 0;
-  /* Square panels with a hard drop shadow, like a 90s game's menus. */
-  border: 3px solid var(--color-accent);
-  border-radius: 0;
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius);
   background: color-mix(in srgb, var(--color-background) 88%, transparent);
-  box-shadow: 4px 4px 0 var(--color-background);
 }
 
 .midway-help {
@@ -203,7 +201,7 @@ kbd {
   width: min(360px, calc(100% - 32px));
   padding: 16px 20px;
   transform: translateX(-50%);
-  box-shadow: 6px 6px 0 color-mix(in srgb, var(--color-accent) 40%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 25%, transparent);
 }
 
 .booth-card[hidden] {
@@ -212,7 +210,7 @@ kbd {
 
 .booth-card.closed {
   border-color: var(--color-muted);
-  box-shadow: 4px 4px 0 var(--color-background);
+  box-shadow: none;
 }
 
 .booth-card h2 {
@@ -236,8 +234,7 @@ kbd {
 .play {
   display: inline-block;
   padding: 8px 20px;
-  border-radius: 0;
-  box-shadow: 3px 3px 0 var(--color-surface);
+  border-radius: var(--radius);
   background: var(--color-accent);
   color: var(--color-background);
   font-weight: bold;
