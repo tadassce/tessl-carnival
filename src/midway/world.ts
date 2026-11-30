@@ -48,11 +48,12 @@ export type PropKind =
   | 'planter'
   | 'balloons'
   | 'bunting-pole'
-  | 'billboard';
+  | 'billboard'
+  | 'snowman';
 
 export interface Prop extends Rect {
   kind: PropKind;
-  /** Picks a colour scheme, or which kind of cart. */
+  /** Picks a colour scheme, which kind of cart, or a snowman's hat. */
   variant: number;
 }
 
@@ -72,7 +73,7 @@ export interface MidwayMap {
   spawn: Point;
 }
 
-export const CART_KINDS = ['Popcorn', 'Cotton candy', 'Ice cream', 'Drinks'] as const;
+export const CART_KINDS = ['Popcorn', 'Cotton candy', 'Ice cream', 'Hot cocoa'] as const;
 
 const MAP_WIDTH = 24;
 const AVENUE_X = 11;
@@ -212,6 +213,20 @@ export function layoutMidway(gameIds: readonly string[]): MidwayMap {
   add('balloons', 22, entrance + 4);
   add('planter', 15, entrance);
   add('planter', 1, height - 2);
+
+  // Snowmen, built wherever there's room for one.
+  const snowmen: Point[] = [
+    { x: 2, y: 5 },
+    { x: 16, y: 5 },
+    { x: 21, y: 5 },
+    { x: 8, y: side - 1 },
+    { x: 15, y: side - 1 },
+    { x: 9, y: entrance },
+    { x: 16, y: entrance + 1 },
+    { x: 5, y: height - 2 },
+    { x: 20, y: height - 2 },
+  ];
+  snowmen.forEach((spot, i) => add('snowman', spot.x, spot.y, 1, 1, i));
 
   return {
     width,

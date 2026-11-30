@@ -75,6 +75,15 @@ describe('layoutMidway', () => {
     }
   });
 
+  it('builds snowmen on open snow, never on a path', () => {
+    for (const count of [0, 1, 9]) {
+      const map = layoutMidway(Array.from({ length: count }, (_, i) => `game-${i}`));
+      const snowmen = map.props.filter((p) => p.kind === 'snowman');
+      expect(snowmen.length).toBeGreaterThanOrEqual(6);
+      for (const s of snowmen) expect(map.ground[s.y * map.width + s.x]).toBe('grass');
+    }
+  });
+
   it('keeps the avenue clear from the gate to the big top', () => {
     const map = layoutMidway(['water-cannon']);
     for (let y = 6; y < map.height - 1; y++) {
