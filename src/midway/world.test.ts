@@ -84,6 +84,20 @@ describe('layoutMidway', () => {
     }
   });
 
+  it("parks Santa's sleigh on the snow just inside the gate", () => {
+    for (const count of [0, 1, 9]) {
+      const map = layoutMidway(Array.from({ length: count }, (_, i) => `game-${i}`));
+      const sleighs = map.props.filter((p) => p.kind === 'sleigh');
+      expect(sleighs).toHaveLength(1);
+      const [sleigh] = sleighs;
+      expect(sleigh.y).toBe(map.height - 2);
+      expect(Math.abs(sleigh.x - map.avenueX)).toBeLessThanOrEqual(6);
+      for (let x = sleigh.x; x < sleigh.x + sleigh.w; x++) {
+        expect(map.ground[sleigh.y * map.width + x]).toBe('grass');
+      }
+    }
+  });
+
   it('keeps the avenue clear from the gate to the big top', () => {
     const map = layoutMidway(['water-cannon']);
     for (let y = 6; y < map.height - 1; y++) {

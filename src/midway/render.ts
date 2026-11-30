@@ -1,6 +1,6 @@
 import { canvasFont, theme } from '../carnival';
 import bannerUrl from './aidevcon-banner.png';
-import { visitorLook, type HatKind, type Look } from './outfits';
+import { elfLook, visitorLook, type HatKind, type Look } from './outfits';
 import { palette } from './palette';
 import type { Flake } from './snow';
 import {
@@ -1871,6 +1871,7 @@ const PROP_HEIGHTS: Record<Prop['kind'], number> = {
   'bunting-pole': 0,
   billboard: BILLBOARD_HEIGHT + 40,
   snowman: 36,
+  sleigh: 66,
 };
 
 /** Roughly the screen box a prop is drawn in. */
@@ -2134,6 +2135,301 @@ function snowman(ctx: Ctx, prop: Prop, t: number) {
   }
 }
 
+// ── Santa's sleigh ────────────────────────────────────────────────────────
+
+/** A little four-pointed twinkle. */
+function sparkle(ctx: Ctx, x: number, y: number, size: number, color: string) {
+  poly(
+    ctx,
+    [
+      [x, y - size],
+      [x + size * 0.3, y - size * 0.3],
+      [x + size, y],
+      [x + size * 0.3, y + size * 0.3],
+      [x, y + size],
+      [x - size * 0.3, y + size * 0.3],
+      [x - size, y],
+      [x - size * 0.3, y - size * 0.3],
+    ],
+    color,
+  );
+}
+
+/** A wrapped present with a ribbon, sitting on its base point. */
+function present(ctx: Ctx, x: number, y: number, size: number, wrap: string, ribbon: string) {
+  ctx.fillStyle = wrap;
+  ctx.fillRect(x - size / 2, y - size, size, size);
+  ctx.fillStyle = ribbon;
+  ctx.fillRect(x - 0.6, y - size, 1.2, size);
+  ctx.fillRect(x - size / 2, y - size * 0.55, size, 1.2);
+  oval(ctx, x - 1.2, y - size - 0.6, 1.1, 0.8, ribbon);
+  oval(ctx, x + 1.2, y - size - 0.6, 1.1, 0.8, ribbon);
+}
+
+/**
+ * Rudolph, in profile and facing the gate: he bobs his head, flicks his tail,
+ * shuffles his hooves, and his red nose glows on and off.
+ */
+function rudolph(ctx: Ctx, x: number, y: number, t: number) {
+  const bob = Math.sin(t * 2.4) * 1.2;
+  const shuffle = Math.sin(t * 4.8);
+  oval(ctx, x + 1, y + 0.5, 9, 3, palette.shadow);
+  // Legs: the far pair first, a shade darker.
+  for (const [lx, phase, color] of [
+    [-3.5, 0, palette.woodDark],
+    [4.5, 1, palette.woodDark],
+    [-5, 1, palette.wood],
+    [3, 0, palette.wood],
+  ] as const) {
+    const step = phase ? shuffle : -shuffle;
+    stroke(
+      ctx,
+      [
+        [x + lx, y - 10],
+        [x + lx + step * 0.6, y - 1],
+      ],
+      color,
+      1.8,
+    );
+    oval(ctx, x + lx + step * 0.6, y - 0.6, 1.2, 0.8, palette.coal);
+  }
+  // A flicking tail, the body, and a cream belly.
+  const flick = Math.sin(t * 7) * 1.5;
+  oval(ctx, x + 8, y - 14 + flick * 0.3, 2, 1.4 + Math.abs(flick) * 0.2, palette.cream);
+  oval(ctx, x + 1, y - 12, 7.5, 4.5, palette.wood);
+  oval(ctx, x + 1, y - 10, 5, 2, palette.woodLight);
+  // The neck and head, bobbing.
+  const hx = x - 6.5;
+  const hy = y - 19 + bob;
+  poly(
+    ctx,
+    [
+      [x - 5, y - 14.5],
+      [x - 2, y - 13],
+      [hx + 2, hy + 1],
+      [hx - 1, hy - 0.5],
+    ],
+    palette.wood,
+  );
+  // Antlers, branching.
+  for (const side of [0, 1]) {
+    const ax = hx + 0.5 + side * 2;
+    const color = side ? palette.woodLight : palette.woodDark;
+    stroke(
+      ctx,
+      [
+        [ax, hy - 2],
+        [ax + 1, hy - 7],
+        [ax + 3, hy - 10],
+      ],
+      color,
+      1.1,
+    );
+    stroke(
+      ctx,
+      [
+        [ax + 1, hy - 6.5],
+        [ax - 1.5, hy - 9],
+      ],
+      color,
+      1,
+    );
+  }
+  oval(ctx, hx, hy, 3.4, 2.8, palette.wood);
+  oval(ctx, hx - 3, hy + 0.8, 2.4, 1.8, palette.woodLight);
+  oval(ctx, hx + 2.6, hy - 2, 1.6, 0.8, palette.woodDark);
+  oval(ctx, hx - 0.8, hy - 0.8, 0.7, 0.8, palette.coal);
+  // The famous nose, with a glow that swells and fades.
+  const glow = (Math.sin(t * 3.2) + 1) / 2;
+  const nose: Pt = [hx - 5.2, hy + 0.4];
+  ctx.globalAlpha = 0.15 + glow * 0.35;
+  oval(ctx, nose[0], nose[1], 3 + glow * 4, 3 + glow * 4, palette.red);
+  ctx.globalAlpha = 1;
+  oval(ctx, nose[0], nose[1], 1.7, 1.7, palette.red);
+  oval(ctx, nose[0] - 0.5, nose[1] - 0.6, 0.5, 0.5, palette.white);
+  // A gold collar with a jingling bell.
+  stroke(
+    ctx,
+    [
+      [x - 5.5, y - 15.5],
+      [x - 3, y - 12.5],
+    ],
+    palette.gold,
+    1.6,
+  );
+  oval(ctx, x - 4 + Math.sin(t * 9) * 0.6, y - 12, 1.3, 1.3, palette.goldShade);
+}
+
+/**
+ * Santa's sleigh, parked by the gate while he walks the midway. Rudolph waits
+ * in the harness, an elf feeds him a carrot, one keeps the driver's seat warm,
+ * one juggles a present on top of the sack, and one hops about waving.
+ */
+function sleigh(ctx: Ctx, prop: Prop, t: number) {
+  const x0 = prop.x + 1.1;
+  const x1 = prop.x + 3.4;
+  const y0 = prop.y + 0.22;
+  const y1 = prop.y + 0.78;
+  const wall = 16;
+  const back = 25;
+
+  poly(
+    ctx,
+    [
+      at(x0 - 0.2, y0 - 0.1),
+      at(x1 + 0.2, y0 - 0.1),
+      at(x1 + 0.2, y1 + 0.1),
+      at(x0 - 0.2, y1 + 0.1),
+    ],
+    palette.shadow,
+  );
+
+  // Rudolph at the front, with reins back to the sleigh.
+  const [rx, ry] = at(prop.x + 0.45, prop.y + 0.5);
+  rudolph(ctx, rx, ry, t);
+  const sag = Math.sin(t * 2.4) * 0.8;
+  for (const ry0 of [y0 + 0.08, y1 - 0.08]) {
+    const [ex, ey] = at(x0, ry0, 12);
+    stroke(
+      ctx,
+      [
+        [rx - 3.5, ry - 13.5],
+        [(rx + ex) / 2, (ry - 13.5 + ey) / 2 + 3 + sag],
+        [ex, ey],
+      ],
+      palette.redShade,
+      0.9,
+    );
+  }
+
+  // Runners: the far one, then struts up to the body.
+  const runner = (y: number) =>
+    stroke(
+      ctx,
+      [
+        at(x1 + 0.1, y, 1.5),
+        at(x0 - 0.15, y, 1),
+        at(x0 - 0.45, y, 4),
+        at(x0 - 0.45, y, 8.5),
+        at(x0 - 0.25, y, 10),
+      ],
+      palette.gold,
+      1.6,
+    );
+  runner(y0);
+  for (const sx of [x0 + 0.3, x1 - 0.4])
+    stroke(ctx, [at(sx, y0, 1.5), at(sx, y0, 5)], palette.goldShade, 1.2);
+
+  // The tall seat back, then the inside of the sleigh.
+  box(ctx, x1 - 0.35, y0, 0.35, y1 - y0, 5, back - 5, palette.cream, palette.red, palette.redShade);
+  poly(
+    ctx,
+    [at(x0, y0, 5), at(x1 - 0.35, y0, 5), at(x1 - 0.35, y0, wall), at(x0, y0, wall)],
+    palette.redShade,
+  );
+  poly(ctx, [at(x0, y0, 5), at(x0, y1, 5), at(x0, y1, wall), at(x0, y0, wall)], palette.redShade);
+  poly(
+    ctx,
+    [at(x0, y0, 7), at(x1 - 0.35, y0, 7), at(x1 - 0.35, y1, 7), at(x0, y1, 7)],
+    palette.opening,
+  );
+
+  // A bulging sack of presents in the back.
+  const [kx, ky] = at(x1 - 0.75, prop.y + 0.5, 7);
+  const presents = [palette.blue, palette.gold, palette.pink, palette.hedge];
+  presents.forEach((wrap, i) =>
+    present(
+      ctx,
+      kx - 6 + i * 4,
+      ky - 10 + (i % 2) * 2,
+      4,
+      wrap,
+      i % 2 ? palette.red : palette.cream,
+    ),
+  );
+  oval(ctx, kx, ky - 5, 8, 6.5, palette.woodLight);
+  oval(ctx, kx - 1.5, ky - 6.5, 4, 3, palette.board);
+  stroke(
+    ctx,
+    [
+      [kx - 2, ky - 10.5],
+      [kx + 1.5, ky - 11],
+    ],
+    palette.woodDark,
+    1.2,
+  );
+
+  // An elf perched on the sack, tossing a present and catching it.
+  const toss = (t * 1.3) % 1;
+  person(ctx, kx + 1, ky - 9, elfLook(1), { swing: Math.sin(toss * Math.PI * 2) * 0.6, dir: -1 });
+  const lift = Math.sin(toss * Math.PI) * 16;
+  ctx.save();
+  ctx.translate(kx + 1, ky - 37 - lift);
+  ctx.rotate(toss * Math.PI * 2);
+  present(ctx, 0, 2, 4, palette.purple, palette.gold);
+  ctx.restore();
+
+  // An elf in the driver's seat, bouncing in time and swinging the reins.
+  const [dx, dy] = at(x0 + 0.65, prop.y + 0.5, 8);
+  const bounce = Math.abs(Math.sin(t * 3)) * 1.5;
+  person(ctx, dx, dy - bounce, elfLook(0), { swing: Math.sin(t * 3) * 0.5, dir: -1 });
+
+  // The front wall, trimmed in gold, with a swirl and sleigh bells that jingle.
+  stripedWall(ctx, { x: x0, y: y1 }, { x: x1 - 0.35, y: y1 }, 5, wall - 5, 1, [palette.red]);
+  stroke(ctx, [at(x0, y1, wall), at(x1 - 0.35, y1, wall)], palette.gold, 1.4);
+  stroke(ctx, [at(x0, y1, 6.5), at(x1 - 0.35, y1, 6.5)], palette.gold, 1);
+  const [cx, cy] = at((x0 + x1) / 2 - 0.15, y1, 10.5);
+  ctx.strokeStyle = palette.gold;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(cx - 3, cy, 2.2, 0, Math.PI * 1.6);
+  ctx.moveTo(cx + 5.2, cy);
+  ctx.arc(cx + 3, cy, 2.2, 0, Math.PI * 1.6);
+  ctx.stroke();
+  for (let i = 0; i < 4; i++) {
+    const [bx, by] = at(x0 + 0.2 + i * 0.5, y1, wall - 1.5);
+    const jingle = Math.sin(t * 10 + i * 1.7) * 0.8;
+    oval(ctx, bx + jingle, by + 1.6, 1.3, 1.3, palette.goldShade);
+  }
+  stroke(ctx, [at(x0, y0, wall), at(x0, y1, wall)], palette.gold, 1.4);
+  runner(y1);
+  for (const sx of [x0 + 0.3, x1 - 0.4])
+    stroke(ctx, [at(sx, y1, 1.5), at(sx, y1, 5)], palette.goldShade, 1.2);
+
+  // An elf feeding Rudolph a carrot, holding it out and pulling it back.
+  const [fx, fy] = at(prop.x + 0.15, prop.y + 0.8);
+  const reach = (Math.sin(t * 2.4) + 1) / 2;
+  person(ctx, fx, fy, elfLook(2), { swing: reach * 0.8, dir: -1 });
+  poly(
+    ctx,
+    [
+      [fx - 6 - reach * 1.5, fy - 10],
+      [fx - 6 - reach * 1.5, fy - 8.6],
+      [fx - 11 - reach * 1.5, fy - 9.6],
+    ],
+    palette.carrot,
+  );
+
+  // An elf hopping about in front of the sleigh, waving everyone in.
+  const [wx, wy] = at(prop.x + 2.7, prop.y + 0.8);
+  const hop = Math.abs(Math.sin(t * 4)) * 6;
+  oval(ctx, wx, wy, 4, 1.5, palette.shadow);
+  person(ctx, wx, wy - hop, elfLook(3), { swing: Math.sin(t * 8), dir: 1 });
+
+  // Twinkles of sleigh magic, coming and going.
+  for (let i = 0; i < 6; i++) {
+    const phase = (t * 0.6 + i / 6) % 1;
+    const [sx, sy] = at(
+      x0 + hash(i, 7) * (x1 - x0),
+      prop.y + 0.5,
+      14 + hash(i, 8) * 30 + phase * 10,
+    );
+    ctx.globalAlpha = Math.sin(phase * Math.PI);
+    sparkle(ctx, sx, sy, 1.5 + hash(i, 9) * 1.5, i % 2 ? palette.gold : palette.white);
+  }
+  ctx.globalAlpha = 1;
+}
+
 /**
  * The falling snow, over everything else. Call it with the canvas set to CSS
  * pixels, and the view's size in CSS pixels.
@@ -2196,6 +2492,8 @@ export function drawProp(ctx: Ctx, prop: Prop, t: number) {
       return billboard(ctx, prop, t);
     case 'snowman':
       return snowman(ctx, prop, t);
+    case 'sleigh':
+      return sleigh(ctx, prop, t);
   }
 }
 

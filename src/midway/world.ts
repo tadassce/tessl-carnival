@@ -49,7 +49,8 @@ export type PropKind =
   | 'balloons'
   | 'bunting-pole'
   | 'billboard'
-  | 'snowman';
+  | 'snowman'
+  | 'sleigh';
 
 export interface Prop extends Rect {
   kind: PropKind;
@@ -213,6 +214,9 @@ export function layoutMidway(gameIds: readonly string[]): MidwayMap {
   add('balloons', 22, entrance + 4);
   add('planter', 15, entrance);
   add('planter', 1, height - 2);
+  // Santa's sleigh, parked on the snow just inside the gate, with Rudolph and
+  // a crew of elves.
+  add('sleigh', AVENUE_X + 5, height - 2, 4, 1);
 
   // Snowmen, built wherever there's room for one.
   const snowmen: Point[] = [
