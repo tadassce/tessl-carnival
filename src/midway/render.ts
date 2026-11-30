@@ -2,6 +2,7 @@ import { canvasFont, theme } from '../carnival';
 import bannerUrl from './aidevcon-banner.png';
 import { elfLook, visitorLook, type HatKind, type Look } from './outfits';
 import { palette } from './palette';
+import { skatePose, type SkatePose } from './skate';
 import type { Flake } from './snow';
 import {
   CART_KINDS,
@@ -293,10 +294,37 @@ export function drawGroundLayer(map: MidwayMap, wanted: number): GroundLayer {
   const ctx = canvas.getContext('2d')!;
   ctx.setTransform(scale, 0, 0, scale, -bounds.left * scale, -bounds.top * scale);
 
-  // Deeper snow inside the hedge, piled a little above the trodden paths.
+  // Deeper snow inside the hedge, piled a little above the frozen paths.
   poly(ctx, rectPoints({ x: 0, y: 0, w: map.width, h: map.height }), palette.grassLight);
   for (const path of map.paths) poly(ctx, rectPoints(path, 3), palette.grassEdge);
   for (const path of map.paths) poly(ctx, rectPoints(path), palette.path);
+
+  // The paths are ice: skate marks scratched into it, and light on it.
+  ctx.lineWidth = 0.7;
+  ctx.strokeStyle = palette.pathShade;
+  ctx.beginPath();
+  for (let y = 0; y < map.height; y++) {
+    for (let x = 0; x < map.width; x++) {
+      if (map.ground[y * map.width + x] !== 'path' || hash(x, y, 3) > 0.6) continue;
+      const [px, py] = at(x + 0.2 + hash(x, y, 4) * 0.6, y + 0.2 + hash(x, y, 5) * 0.6);
+      const bend = (hash(x, y, 6) - 0.5) * 6;
+      ctx.moveTo(px - 6, py + 1);
+      ctx.quadraticCurveTo(px, py + bend, px + 6, py - 1);
+    }
+  }
+  ctx.stroke();
+  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = palette.pathGlint;
+  ctx.beginPath();
+  for (let y = 0; y < map.height; y++) {
+    for (let x = 0; x < map.width; x++) {
+      if (map.ground[y * map.width + x] !== 'path' || hash(x, y, 7) > 0.3) continue;
+      const [px, py] = at(x + 0.3 + hash(x, y, 8) * 0.4, y + 0.3 + hash(x, y, 9) * 0.4);
+      ctx.moveTo(px - 3, py + 1.5);
+      ctx.lineTo(px + 3, py - 1.5);
+    }
+  }
+  ctx.stroke();
 
   // Ripples in the snow, where the wind has blown it into drifts.
   ctx.strokeStyle = palette.grassDark;
@@ -846,9 +874,20 @@ function person(
   x: number,
   y: number,
   look: Look,
-  options: { swing?: number; back?: boolean; dir?: number; player?: boolean; t?: number } = {},
+  options: {
+    swing?: number;
+    /** Skates instead of walking, in this pose. */
+    skate?: SkatePose;
+    back?: boolean;
+    dir?: number;
+    player?: boolean;
+    t?: number;
+  } = {},
 ) {
   const swing = options.swing ?? 0;
+  const skate = options.skate;
+  // A skater leans over the gliding foot.
+  const lean = skate?.lean ?? 0;
   const dir = options.dir ?? 1;
   const scale = look.scale ?? 1;
   if (scale !== 1) {
@@ -866,20 +905,39 @@ function person(
     ctx.stroke();
   }
   for (const side of [-1, 1]) {
-    const foot = x + side * (1.6 - swing * 1.6);
+    // A skater's pushing foot goes out to the side and lifts off the ice.
+    const out = skate ? Math.max(0, side * skate.push) : 0;
+    const foot = skate ? x + side * (1.4 + out * 3) : x + side * (1.6 - swing * 1.6);
+    const lift = out * 1.5;
     stroke(
       ctx,
       [
-        [x + side * 1.6, y - 8],
-        [foot, y - 1.5],
+        [x + lean + side * 1.6, y - 8],
+        [foot, y - 1.5 - lift],
       ],
       look.pants,
       2.6,
     );
     ctx.fillStyle = look.boots;
     ctx.beginPath();
-    ctx.roundRect(foot - 1.7 + dir * 0.4, y - 3, 3.4, 2.6, 1);
+    ctx.roundRect(foot - 1.7 + dir * 0.4, y - 3 - lift, 3.4, 2.6, 1);
     ctx.fill();
+    if (skate) {
+      // The blade under the boot.
+      stroke(
+        ctx,
+        [
+          [foot - 2 + dir * 0.4, y - 0.2 - lift],
+          [foot + 2.2 + dir * 0.4, y - 0.2 - lift],
+        ],
+        palette.metalShade,
+        0.9,
+      );
+    }
+  }
+  if (lean) {
+    ctx.save();
+    ctx.translate(lean, 0);
   }
   // A puffy winter coat, down past the hips.
   ctx.fillStyle = look.coat;
@@ -912,7 +970,10 @@ function person(
   }
   // Sleeves in the coat, with mittens on the end.
   for (const side of [-1, 1]) {
-    const hand: Pt = [x + side * (5 + swing), y - 9];
+    // A skater holds both arms out for balance, tipping with each push.
+    const hand: Pt = skate
+      ? [x + side * 7, y - 12 + side * skate.push * 1.2]
+      : [x + side * (5 + swing), y - 9];
     stroke(
       ctx,
       [
@@ -972,6 +1033,7 @@ function person(
     ctx.fill();
   }
   if (look.hat) hat(ctx, x, y, look.hat.kind, look.hat.color, dir, options.back ?? false);
+  if (lean) ctx.restore();
   if (scale !== 1) ctx.restore();
   if (options.player) {
     const hop = Math.sin((options.t ?? 0) * 5) * 1.5;
@@ -1892,9 +1954,8 @@ export function propBounds(prop: Prop): Box {
 
 export function drawWalker(ctx: Ctx, walker: Walker, look: Look, player = false, t = 0) {
   const p = toScreen(walker.x, walker.y);
-  const swing = walker.walking ? Math.sin(walker.stride * Math.PI * 2.2) : 0;
   person(ctx, p.x, p.y, look, {
-    swing,
+    skate: skatePose(walker.stride, walker.walking),
     back: walker.facing === 'back',
     dir: walker.flipped ? -1 : 1,
     player,

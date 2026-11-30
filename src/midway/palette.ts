@@ -6,7 +6,7 @@ const { colors } = theme;
  * The midway map's winter palette. Tent reds, creams and golds come from the
  * carnival theme; the sky, snow, paths and other scenery shades only the map
  * uses live here. The ground keeps its grass and hedge names, but it's all
- * under snow now.
+ * under snow now, and the paths have frozen into ice.
  */
 export const palette = {
   sky: '#a9cbe6',
@@ -19,8 +19,11 @@ export const palette = {
   grassDark: '#c4d5e6',
   grassEdge: '#b3c7da',
   grassLight: '#f6faff',
-  path: '#d3e0ec',
-  pathShade: '#bccddd',
+  path: '#c6e8f6',
+  /** The marks skates leave scratched into the frozen paths. */
+  pathShade: '#9fd0e6',
+  /** Where the light catches the ice. */
+  pathGlint: '#f2fbff',
   hedge: '#2f7a4f',
   hedgeDark: '#22603d',
   hedgeLight: '#3f9562',
