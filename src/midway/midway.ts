@@ -17,14 +17,13 @@ import {
   groundBounds,
   HORIZON,
   label,
-  PLAYER_LOOK,
   propBounds,
-  visitorLook,
   type Box,
   type Cloud,
   type Floater,
   type GroundLayer,
 } from './render';
+import { lookFor, PLAYER_LOOK } from './outfits';
 import { createSnow, updateSnow } from './snow';
 import {
   boothInReach,
@@ -74,6 +73,9 @@ const DEVCON_URL =
   'https://tessl.io/devcon?utm_source=carnival&utm_medium=midway-billboard&utm_campaign=tessl-carnival';
 const MIN_QUALITY = 0.5;
 const SNOWFLAKES = 160;
+const VISITORS = 9;
+/** Santa brings seven elves with him. */
+const ELVES = 7;
 
 /** Where the player stood when they last left the midway, for this page load. */
 let returnTo: Point | undefined;
@@ -101,7 +103,11 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
     })),
   ];
   const strolls = strollTiles(map);
-  const visitors = createVisitors(map, 9, Math.random);
+  const visitors = [
+    ...createVisitors(map, VISITORS, Math.random),
+    ...createVisitors(map, 1, Math.random, 'santa'),
+    ...createVisitors(map, ELVES, Math.random, 'elf'),
+  ];
   const clouds: Cloud[] = Array.from({ length: 9 }, (_, i) => ({
     x: i / 9 + Math.random() * 0.08,
     y: Math.random(),
@@ -357,7 +363,7 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
       ...visitors.map((v) => ({
         depth: v.x + v.y,
         box: walkerBox(v),
-        draw: () => drawWalker(ctx, v, visitorLook(v.look)),
+        draw: () => drawWalker(ctx, v, lookFor(v)),
       })),
       {
         depth: playerDepth,
