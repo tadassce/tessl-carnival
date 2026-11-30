@@ -3,27 +3,36 @@ import { theme } from '../carnival';
 const { colors } = theme;
 
 /**
- * The midway map's daytime palette. Tent reds, creams and golds come from the
- * carnival theme; the sky, grass, paths and other scenery shades only the map
- * uses live here.
+ * The midway map's winter palette. Tent reds, creams and golds come from the
+ * carnival theme; the sky, snow, paths and other scenery shades only the map
+ * uses live here. The ground keeps its grass and hedge names, but it's all
+ * under snow now.
  */
 export const palette = {
-  sky: '#38b4e6',
-  skyHigh: '#1f9bd6',
-  cloud: '#bfeafc',
-  cloudShade: '#94d8f4',
-  haze: '#5fc3b8',
+  sky: '#a9cbe6',
+  skyHigh: '#6e9cc9',
+  cloud: '#eef3f8',
+  cloudShade: '#cdd9e5',
+  haze: '#dbe7f1',
 
-  grass: '#a5c43a',
-  grassDark: '#8aab2a',
-  grassEdge: '#7a9a22',
-  grassLight: '#b6d24c',
-  path: '#f3e28e',
-  pathShade: '#e2cd70',
-  hedge: '#6f9a2c',
-  hedgeDark: '#5a8122',
-  hedgeLight: '#86b236',
-  shadow: 'rgba(60, 90, 10, 0.28)',
+  grass: '#e8f0f7',
+  grassDark: '#c4d5e6',
+  grassEdge: '#b3c7da',
+  grassLight: '#f6faff',
+  path: '#d3e0ec',
+  pathShade: '#bccddd',
+  hedge: '#2f7a4f',
+  hedgeDark: '#22603d',
+  hedgeLight: '#3f9562',
+  shadow: 'rgba(60, 90, 130, 0.22)',
+
+  snow: '#ffffff',
+  snowShade: '#dce8f3',
+  snowDeep: '#bfd2e4',
+  ice: '#bde6f7',
+  iceShade: '#8ccbe6',
+  carrot: '#f08a24',
+  coal: '#2b2b33',
 
   red: colors.stripeA,
   redShade: '#b8283a',
@@ -51,8 +60,10 @@ export const palette = {
 
   skins: ['#f1c27d', '#c68642', '#8d5524', '#e0ac69', '#ffdbac'],
   hairs: ['#3b2219', '#1b1035', '#a55728', '#e6c35c', '#6b4429'],
-  shirts: [colors.water, '#7bd389', '#b48ee0', colors.danger, '#2b8ccc', colors.stripeB],
+  shirts: [colors.water, '#2f7a4f', '#b48ee0', colors.danger, '#2b8ccc', colors.stripeB],
   pants: ['#2d3a6b', '#3b2a4f', '#5a4a3a'],
-  bunting: [colors.stripeA, colors.accent, '#2b8ccc', colors.stripeB],
+  /** Woolly hats and scarves, so nobody on the midway gets cold. */
+  woollies: [colors.stripeA, colors.accent, '#2f7a4f', '#2b8ccc', '#f59ac0', colors.stripeB],
+  bunting: [colors.stripeA, colors.stripeB, '#2f7a4f', '#bde6f7'],
   balloons: [colors.stripeA, colors.accent, '#2b8ccc', colors.water, '#f59ac0'],
 } as const;

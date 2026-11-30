@@ -12,6 +12,7 @@ import {
   drawField,
   drawGroundLayer,
   drawProp,
+  drawSnow,
   drawWalker,
   groundBounds,
   HORIZON,
@@ -24,6 +25,7 @@ import {
   type Floater,
   type GroundLayer,
 } from './render';
+import { createSnow, updateSnow } from './snow';
 import {
   boothInReach,
   createVisitors,
@@ -71,6 +73,7 @@ const PLAY_KEYS = new Set(['KeyE', 'Enter', 'Space']);
 const DEVCON_URL =
   'https://tessl.io/devcon?utm_source=carnival&utm_medium=midway-billboard&utm_campaign=tessl-carnival';
 const MIN_QUALITY = 0.5;
+const SNOWFLAKES = 160;
 
 /** Where the player stood when they last left the midway, for this page load. */
 let returnTo: Point | undefined;
@@ -107,6 +110,8 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
   }));
   const floaters: Floater[] = [];
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Falling snow moves, so it only falls for people happy to see motion.
+  const snow = calm ? [] : createSnow(SNOWFLAKES, Math.random);
   let nextFloater = 2;
   let inReach: BoothSlot | undefined;
   let destination: Point | undefined;
@@ -378,6 +383,10 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
     drawBunting(ctx, map, t, visible);
     drawFloaters(ctx, floaters);
 
+    // Snow falling over the whole view.
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawSnow(ctx, snow, canvas.clientWidth, canvas.clientHeight);
+
     // The prompt over the booth in reach, at full resolution.
     if (inReach?.gameId) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -429,6 +438,7 @@ export function startMidway(canvas: HTMLCanvasElement, options: MidwayOptions): 
     }
 
     updateFloaters(dt);
+    updateSnow(snow, dt, Math.random);
     updateCamera(dt);
     draw(time / 1000);
     frame = requestAnimationFrame(loop);
